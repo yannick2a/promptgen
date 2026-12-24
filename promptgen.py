@@ -193,7 +193,7 @@ def interactif():
 
 def main():
     for flux in (sys.stdin, sys.stdout, sys.stderr):  # accents corrects sous Windows
-        flux.reconfigure(encoding="utf-8")
+        flux.reconfigure(encoding="utf-8", errors="replace")
 
     p = argparse.ArgumentParser(description="Générateur de prompts pour IA.")
     p.add_argument("demande", nargs="*", help="la tâche, en texte libre")
