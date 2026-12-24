@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>promptgen · tester le générateur de prompts</title>
+<style>
+:root{--fond:#f4f1ea;--carte:#fffdf8;--texte:#1d211c;--doux:#5d6358;--trait:#d8d3c6;--accent:#1f6b4a;--sur-accent:#fff;--code:#18201b;--sur-code:#e6efe4}
+@media(prefers-color-scheme:dark){:root{--fond:#111512;--carte:#181e19;--texte:#e8ece4;--doux:#a3ab9e;--trait:#303830;--accent:#7fd0a4;--sur-accent:#0d1a12;--code:#0a0e0b;--sur-code:#dbe8d9}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:28px 16px 48px}
+h1{margin:0;font:700 clamp(28px,6vw,40px)/1.1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:-.03em}
+h1 span{color:var(--accent)}
+h2{font-size:18px;margin:0 0 12px}
+header p{color:var(--doux);margin:8px 0 24px}
+.grille{display:grid;gap:16px}
+@media(min-width:800px){.grille{grid-template-columns:1fr 1fr;align-items:start}}
+section{background:var(--carte);border:1px solid var(--trait);border-radius:14px;padding:18px;min-width:0}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+input,textarea,select{width:100%;font:inherit;color:inherit;background:var(--fond);border:1px solid var(--trait);border-radius:8px;padding:10px}
+textarea{resize:vertical}
+.types{display:flex;flex-wrap:wrap;gap:8px}
+.types label{margin:0;font-weight:500}
+.types input{position:absolute;opacity:0;width:1px}
+.types span{display:block;padding:8px 14px;border:1px solid var(--trait);border-radius:99px;cursor:pointer}
+.types input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--sur-accent)}
+.types input:focus-visible+span,button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:600}
+pre{margin:0;background:var(--code);color:var(--sur-code);border-radius:10px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.55 ui-monospace,Menlo,Consolas,monospace;min-height:120px;max-height:440px;overflow:auto}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button,.lien{font:600 15px system-ui,sans-serif;border-radius:8px;padding:10px 14px;border:1px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer;text-decoration:none}
+button.plein{background:var(--accent);color:var(--sur-accent)}
+button:disabled{opacity:.45;cursor:default}
+#etat{min-height:24px;margin:8px 0 0;color:var(--doux);font-size:14px}
+.note{color:var(--doux);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>prompt<span>gen</span></h1>
+  <p>Un prompt clair pour une IA locale (8B maximum) ou un chatbot. Tout se passe dans votre navigateur.</p>
+</header>
+<div class="grille">
+  <section>
+    <h2>Votre demande</h2>
+    <form id="formulaire">
+      <label for="tache">Que doit faire l'IA ?</label>
+      <textarea id="tache" rows="3" placeholder="Écrire une annonce pour vendre ma DSi XL"></textarea>
+      <label>Type</label>
+      <div class="types" id="types" role="radiogroup" aria-label="Type de prompt"></div>
+      <details>
+        <summary>Préciser (facultatif)</summary>
+        <label for="contexte">Contexte</label><textarea id="contexte" rows="2"></textarea>
+        <label for="public">Public</label><input id="public">
+        <label for="ton">Ton</label><input id="ton">
+        <label for="format">Format de réponse</label><input id="format">
+        <label for="contraintes">Contraintes (une par ligne)</label><textarea id="contraintes" rows="2"></textarea>
+        <label for="exemple">Exemple attendu</label><textarea id="exemple" rows="2"></textarea>
+        <label for="langue">Langue de la réponse</label><input id="langue" placeholder="français">
+      </details>
+    </form>
+  </section>
+  <section>
+    <h2>Prompt généré</h2>
+    <pre id="sortie" tabindex="0"></pre>
+    <div class="actions">
+      <button class="plein" id="copier" type="button">Copier le prompt</button>
+      <button id="chatbot" type="button">Copier la version chatbot</button>
+      <a class="lien" href="https://gemini.google.com/app" target="_blank" rel="noopener">Ouvrir Gemini</a>
+    </div>
+    <p id="etat" role="status"></p>
+    <details>
+      <summary>Tester avec mon IA locale</summary>
+      <p class="note">Fonctionne quand cette page est ouverte depuis votre ordinateur (<code>python3 -m http.server -d docs</code>, puis http://localhost:8000) et qu'Ollama tourne.</p>
+      <label for="url">Adresse du serveur</label><input id="url" value="http://localhost:11434/v1">
+      <label for="modele">Modèle (vide : choix automatique)</label><input id="modele">
+      <div class="actions"><button class="plein" id="tester" type="button">Lancer le test</button></div>
+      <label for="reponse">Réponse</label><pre id="reponse" tabindex="0"></pre>
+    </details>
+  </section>
+</div>
+</main>
+<script src="donnees.js"></script>
+<script src="generateur.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const noms = { general: "Général", code: "Code", redaction: "Rédaction", image: "Image", recherche: "Recherche" };
+$("types").innerHTML = Object.keys(DONNEES.types).map((t, i) =>
+  `<label><input type="radio" name="type" value="${t}" ${i ? "" : "checked"}><span>${noms[t] || t}</span></label>`).join("");
+
+function actualiser() {
+  const a = { type: document.querySelector("[name=type]:checked").value };
+  for (const c of ["tache", "contexte", "public", "ton", "format", "exemple", "langue"]) a[c] = $(c).value;
+  a.contraintes = $("contraintes").value.split("\n");
+  const prompt = generer(a);
+  $("sortie").textContent = prompt || "Décrivez votre demande pour voir le prompt.";
+  $("copier").disabled = $("tester").disabled = !prompt;
+  return prompt;
+}
+$("formulaire").addEventListener("input", actualiser);
+$("formulaire").addEventListener("submit", (e) => e.preventDefault());
+
+async function copier(texte, message) {
+  let ok = true;
+  try { await navigator.clipboard.writeText(texte); }
+  catch {
+    const zone = document.createElement("textarea");
+    zone.value = texte; document.body.append(zone); zone.select();
+    ok = document.execCommand("copy"); zone.remove();
+  }
+  $("etat").textContent = ok ? message : "Copie bloquée : sélectionnez le texte à la main.";
+  if (!ok) $("sortie").textContent = texte;
+}
+$("copier").onclick = () => copier(actualiser(), "Prompt copié.");
+$("chatbot").onclick = () => copier(DONNEES.chatbot, "Copié. Collez-le dans Gemini, puis écrivez votre demande.");
+
+const taille = (n) => Math.max(0, ...[...n.toLowerCase().matchAll(/(?:(\d+)x)?(?<![\d.])(\d+(?:\.\d+)?)b(?![a-z0-9])/g)]
+  .map((m) => Number(m[2]) * Number(m[1] || 1)));
+
+$("tester").onclick = async () => {
+  const prompt = actualiser(), url = $("url").value.replace(/\/+$/, "");
+  $("tester").disabled = true;
+  $("reponse").textContent = "Génération en cours...";
+  try {
+    let modele = $("modele").value.trim();
+    if (!modele) {
+      const liste = (await (await fetch(url + "/models")).json()).data.map((m) => m.id);
+      const petits = liste.filter((n) => taille(n) > 0 && taille(n) <= DONNEES.tailleMax &&
+        !/embed|cloud|ocr|decision|decider|guard/i.test(n)).sort((x, y) => taille(y) - taille(x));
+      modele = liste.includes(DONNEES.conseille) ? DONNEES.conseille : petits[0];
+      if (!modele) throw new Error(`Aucun modèle de ${DONNEES.tailleMax}B maximum. Lancez : ollama pull ${DONNEES.conseille}`);
+    }
+    const r = await fetch(url + "/chat/completions", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model: modele, reasoning_effort: "none", messages: [{ role: "user", content: prompt }] }) });
+    if (!r.ok) throw new Error(`Erreur ${r.status} : ${(await r.text()).slice(0, 200)}`);
+    $("reponse").textContent = (await r.json()).choices[0].message.content;
+  } catch (e) {
+    $("reponse").textContent = e instanceof TypeError ? "Serveur IA injoignable depuis cette page." : e.message;
+  }
+  $("tester").disabled = false;
+};
+actualiser();
+</script>
+</body>
+</html>

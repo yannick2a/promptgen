@@ -1,9 +1,40 @@
 # promptgen
 
 Générateur de prompts pour IA : un seul fichier Python, aucune dépendance, hors ligne, licence MIT.
-Il assemble votre demande à partir de modèles (il n'appelle aucune IA).
+Il assemble votre demande à partir de modèles, et peut l'envoyer à une IA locale de 8B maximum.
+
+**Sans rien installer (Gemini, ChatGPT...) : voir [CHATBOT.md](CHATBOT.md).**
 
 Prérequis : Python 3.8 ou plus récent. Sous Windows, remplacez `python3` par `python`.
+
+## Mini site de test
+
+    python3 -m http.server -d docs
+
+Puis ouvrez http://localhost:8000. Après une modification des modèles : `python3 construire_site.py`.
+
+## Installation
+
+    pipx install git+https://github.com/yannick2a/promptgen
+    promptgen "Trier mes photos par date" --type code
+
+Ou sans installation : téléchargez `promptgen.py` et lancez-le avec Python.
+
+## Avec une IA locale (8B maximum)
+
+1. Installez [Ollama](https://ollama.com/download).
+2. Téléchargez le modèle conseillé (environ 3,3 Go, 8 Go de mémoire) : `ollama pull qwen3.5:4b`
+3. Lancez : `python3 promptgen.py "Explique l'émulation en 3 phrases" --executer`
+
+Autre modèle : `--modele llama3.1:8b` (ou variable `PROMPTGEN_MODELE`).
+Sans `--modele`, le script choisit un modèle installé de 8B maximum.
+La réflexion du modèle est désactivée pour aller plus vite ; `--reflexion` la réactive.
+
+| Serveur | Option |
+|---|---|
+| Ollama | rien à ajouter |
+| LM Studio | `--url http://localhost:1234/v1` |
+| llama.cpp (`llama-server`) | `--url http://localhost:8080/v1` |
 
 ## En texte
 

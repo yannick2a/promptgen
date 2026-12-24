@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "promptgen"
+version = "1.1.0"
+description = "Générateur de prompts léger pour IA locale"
+readme = "README.md"
+requires-python = ">=3.8"
+license = {text = "MIT"}
+
+[project.scripts]
+promptgen = "promptgen:main"
+
+[tool.setuptools]
+py-modules = ["promptgen"]
